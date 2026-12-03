@@ -1,0 +1,96 @@
+STORE1
+@LIFE
+name=Life
+version=1.0.0
+author=Am-Droid
+icon=14
+desc=Conway's Game of Life on a wrapping board
+perms=framebuffer,input
+requires=amdroid1+
+category=Creative
+color=3DC8DC
+tagline=Conway's cellular automaton
+about=A living board of cells that are born, survive or die by three simple rules. Space pauses, R reseeds the board, G drops Gosper's glider gun.
+featured=1
+size=3507
+@SNAKE
+name=Snake
+version=1.1.0
+author=Am-Droid
+icon=10
+desc=Eat, grow, do not bite your own tail
+perms=framebuffer,input
+requires=amdroid1+
+category=Games
+color=3DDC97
+tagline=The classic, fast and tidy
+about=Steer with the arrow keys, eat the red dots and grow. Every bite makes you a little faster. P pauses, Space starts a new round after a crash.
+featured=1
+size=4720
+@TILES
+name=Tiles
+version=1.0.0
+author=Am-Droid
+icon=7
+desc=Slide and merge numbers until you reach 2048
+perms=framebuffer,input
+requires=amdroid1+
+category=Games
+color=FFB547
+tagline=Slide, merge, reach 2048
+about=Slide the whole board with the arrow keys. Two equal tiles merge into one worth double. Plan ahead: every move brings a new tile. N starts a new game.
+featured=1
+size=4520
+@BARS
+name=Equalizer
+version=1.2.0
+author=Am-Droid
+icon=3
+desc=An animated colour equalizer
+perms=framebuffer,input
+requires=amdroid.any
+category=Media
+color=F05A96
+tagline=Animated colour bars
+about=Sixteen bars dancing to a sine wave in shifting colours. Click or press Esc to leave.
+size=1271
+@HELLO
+name=Hello World
+version=1.0.0
+author=Am-Droid
+icon=9
+desc=A bouncing box demo written in Fuss
+perms=framebuffer,input
+requires=amdroid1+
+category=Developer
+color=9AA7B0
+tagline=The smallest Am-Droid app
+about=A bouncing box in a dozen lines of Fuss. Read its source to see how an .adp app draws and reads input.
+size=1416
+@MDVIEW
+name=Markdown Viewer
+version=1.0.0
+author=Am-Droid
+icon=4
+desc=Reads a Markdown file from the disk, formatted by the system's Markdown engine
+perms=framebuffer,input
+requires=amdroid1+
+category=Productivity
+color=5A8CF0
+tagline=Read Markdown files beautifully
+about=Shows README.MD or NOTES.MD from your disk, formatted by the same Markdown engine Notes and Browser use. Up/Down and Page Up/Down scroll.
+size=2757
+@STARS
+name=Starfield
+version=1.0.0
+author=Am-Droid
+icon=13
+desc=Fly through a field of stars
+perms=framebuffer,input
+requires=amdroid1+
+category=Media
+color=8C7CF0
+tagline=Warp through deep space
+about=A calm full-screen starfield. Up and Down change the speed. A good screen to leave running.
+size=1820
+@END

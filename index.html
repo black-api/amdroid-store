@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Am-Droid App Store</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0B1015;
+            --surf: #131A21;
+            --card: #1B242D;
+            --border: #2A3642;
+            --text: #F0F4F8;
+            --muted: #8E9BA8;
+            --accent: #5A8CF0;
+            --brand: #3DDC97;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Space Grotesk', -apple-system, sans-serif;
+            padding: 32px 16px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            max-width: 960px;
+            width: 100%;
+        }
+        header {
+            margin-bottom: 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(90, 140, 240, 0.12);
+            border: 1px solid rgba(90, 140, 240, 0.3);
+            color: var(--accent);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            width: fit-content;
+        }
+        h1 {
+            font-size: 38px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .subtitle {
+            color: var(--muted);
+            font-size: 17px;
+            max-width: 640px;
+            line-height: 1.5;
+        }
+        .setup-box {
+            background: var(--surf);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 40px;
+        }
+        .setup-box h2 {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: var(--brand);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .setup-box code {
+            display: block;
+            background: #090C10;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: #A9B7C6;
+            overflow-x: auto;
+            margin-top: 8px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+        }
+        .card-header {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            border: 1px solid;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .name-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .name-row h3 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .badge.featured {
+            background: rgba(61, 220, 151, 0.15);
+            color: var(--brand);
+            border: 1px solid rgba(61, 220, 151, 0.4);
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+        .tagline {
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .about {
+            font-size: 14px;
+            color: #C0C8D0;
+            line-height: 1.45;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .meta {
+            font-size: 12px;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-dl {
+            background: #253342;
+            color: #E2ECF8;
+            padding: 6px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.15s;
+        }
+        .btn-dl:hover {
+            background: var(--accent);
+            color: #FFF;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="brand-badge">⚡ Am-Droid OS Ecosystem</div>
+            <h1>App Store Online Catalog</h1>
+            <p class="subtitle">Official static repository of packages for Am-Droid OS. Discover, install, and update apps directly from the Am-Droid Desktop or Phone shell.</p>
+        </header>
+
+        <div class="setup-box">
+            <h2>Connect Am-Droid OS to this Repository</h2>
+            <p style="font-size: 14px; color: var(--muted);">To point your Am-Droid system to this repository, write your host into <code>STORE.CFG</code> on the FAT32 disk root:</p>
+            <code>echo "YOUR_DOMAIN_OR_IP" > STORE.CFG</code>
+        </div>
+
+        <div class="grid">
+            
+        <div class="card" style="--accent: #3DC8DC">
+            <div class="card-header">
+                <div class="icon-box" style="background: #3DC8DC22; border-color: #3DC8DC66; color: #3DC8DC">
+                    <span>L</span>
+                </div>
+                <div class="title-box">
+                    <div class="name-row">
+                        <h3>Life</h3>
+                        <span class="badge featured">Featured</span>
+                    </div>
+                    <p class="tagline">Conway&#x27;s cellular automaton</p>
+                </div>
+            </div>
+            <p class="about">A living board of cells that are born, survive or die by three simple rules. Space pauses, R reseeds the board, G drops Gosper&#x27;s glider gun.</p>
+            <div class="card-footer">
+                <div class="meta">
+                    <span class="category">Creative</span>
+                    <span class="dot">•</span>
+                    <span>v1.0.0</span>
+                    <span class="dot">•</span>
+                    <span>3.4 KB</span>
+                </div>
+                <a href="pkg/LIFE.ADP" class="btn-dl" download>Download .ADP</a>
+            </div>
+        </div>
+        
+        <div class="card" style="--accent: #3DDC97">
+            <div class="card-header">
+                <div class="icon-box" style="background: #3DDC9722; border-color: #3DDC9766; color: #3DDC97">
+                    <span>S</span>
+                </div>
+                <div class="title-box">
+                    <div class="name-row">
+                        <h3>Snake</h3>
+                        <span class="badge featured">Featured</span>
+                    </div>
+                    <p class="tagline">The classic, fast and tidy</p>
+                </div>
+            </div>
+            <p class="about">Steer with the arrow keys, eat the red dots and grow. Every bite makes you a little faster. P pauses, Space starts a new round after a crash.</p>
+            <div class="card-footer">
+                <div class="meta">
+                    <span class="category">Games</span>
+                    <span class="dot">•</span>
+                    <span>v1.1.0</span>
+                    <span class="dot">•</span>
+                    <span>4.6 KB</span>
+                </div>
+                <a href="pkg/SNAKE.ADP" class="btn-dl" download>Download .ADP</a>
+            </div>
+        </div>
+        
+        <div class="card" style="--accent: #FFB547">
+            <div class="card-header">
+                <div class="icon-box" style="background: #FFB54722; border-color: #FFB54766; color: #FFB547">
+                    <span>T</span>
+                </div>
+                <div class="title-box">
+                    <div class="name-row">
+                        <h3>Tiles</h3>
+                        <span class="badge featured">Featured</span>
+                    </div>
+                    <p class="tagline">Slide, merge, reach 2048</p>
+                </div>
+            </div>
+            <p class="about">Slide the whole board with the arrow keys. Two equal tiles merge into one worth double. Plan ahead: every move brings a new tile. N starts a new game.</p>
+            <div class="card-footer">
+                <div class="meta">
+                    <span class="category">Games</span>
+                    <span class="dot">•</span>
+                    <span>v1.0.0</span>
+                    <span class="dot">•</span>
+                    <span>4.4 KB</span>
+                </div>
+                <a href="pkg/TILES.ADP" class="btn-dl" download>Download .ADP</a>
+            </div>
+        </div>
+        
+        <div class="card" style="--accent: #F05A96">
+            <div class="card-header">
+                <div class="icon-box" style="background: #F05A9622; border-color: #F05A9666; color: #F05A96">
+                    <span>E</span>
+                </div>
+                <div class="title-box">
+                    <div class="name-row">
+                        <h3>Equalizer</h3>
+                        
+                    </div>
+                    <p class="tagline">Animated colour bars</p>
+                </div>
+            </div>
+            <p class="about">Sixteen bars dancing to a sine wave in shifting colours. Click or press Esc to leave.</p>
+            <div class="card-footer">
+                <div class="meta">
+                    <span class="category">Media</span>
+                    <span class="dot">•</span>
+                    <span>v1.2.0</span>
+                    <span class="dot">•</span>
+                    <span>1.2 KB</span>
+                </div>
+                <a href="pkg/BARS.ADP" class="btn-dl" download>Download .ADP</a>
+            </div>
+        </div>
+        
+        <div class="card" style="--accent: #9AA7B0">
+            <div class="card-header">
+                <div class="icon-box" style="background: #9AA7B022; border-color: #9AA7B066; color: #9AA7B0">
+                    <span>H</span>
+                </div>
+                <div class="title-box">
+                    <div class="name-row">
+                        <h3>Hello World</h3>
+                        
+                    </div>
+                    <p class="tagline">The smallest Am-Droid app</p>
+                </div>
+            </div>
+            <p class="about">A bouncing box in a dozen lines of Fuss. Read its source to see how an .adp app draws and reads input.</p>
+            <div class="card-footer">
+                <div class="meta">
+                    <span class="category">Developer</span>
+                    <span class="dot">•</span>
+                    <span>v1.0.0</span>
+                    <span class="dot">•</span>
+                    <span>1.4 KB</span>
+                </div>
+                <a href="pkg/HELLO.ADP" class="btn-dl" download>Download .ADP</a>
+            </div>
+        </div>
+        
+        <div class="card" style="--accent: #5A8CF0">
+            <div class="card-header">
+                <div class="icon-box" style="background: #5A8CF022; border-color: #5A8CF066; color: #5A8CF0">
+                    <span>M</span>
+                </div>
+                <div class="title-box">
+                    <div class="name-row">
+                        <h3>Markdown Viewer</h3>
+                        
+                    </div>
+                    <p class="tagline">Read Markdown files beautifully</p>
+                </div>
+            </div>
+            <p class="about">Shows README.MD or NOTES.MD from your disk, formatted by the same Markdown engine Notes and Browser use. Up/Down and Page Up/Down scroll.</p>
+            <div class="card-footer">
+                <div class="meta">
+                    <span class="category">Productivity</span>
+                    <span class="dot">•</span>
+                    <span>v1.0.0</span>
+                    <span class="dot">•</span>
+                    <span>2.7 KB</span>
+                </div>
+                <a href="pkg/MDVIEW.ADP" class="btn-dl" download>Download .ADP</a>
+            </div>
+        </div>
+        
+        <div class="card" style="--accent: #8C7CF0">
+            <div class="card-header">
+                <div class="icon-box" style="background: #8C7CF022; border-color: #8C7CF066; color: #8C7CF0">
+                    <span>S</span>
+                </div>
+                <div class="title-box">
+                    <div class="name-row">
+                        <h3>Starfield</h3>
+                        
+                    </div>
+                    <p class="tagline">Warp through deep space</p>
+                </div>
+            </div>
+            <p class="about">A calm full-screen starfield. Up and Down change the speed. A good screen to leave running.</p>
+            <div class="card-footer">
+                <div class="meta">
+                    <span class="category">Media</span>
+                    <span class="dot">•</span>
+                    <span>v1.0.0</span>
+                    <span class="dot">•</span>
+                    <span>1.8 KB</span>
+                </div>
+                <a href="pkg/STARS.ADP" class="btn-dl" download>Download .ADP</a>
+            </div>
+        </div>
+        
+        </div>
+    </div>
+</body>
+</html>
