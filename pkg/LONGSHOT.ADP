@@ -1,14 +1,14 @@
 ADP1
 id=LONGSHOT
 name=Longshot
-version=1.1.3
+version=1.2.0
 author=Am-Droid
 icon=10
-desc=1v1 bolt-action sniper duels in real 3D. Needs Am-Droid 1.1+ (OS 0.1.4, build fcecc370)
-perms=framebuffer,input
-requires=amdroid1.1+
+desc=1v1 bolt-action sniper duels in real 3D. Needs Am-Droid 1.1+ (OS 0.1.4, build 7a532118)
+perms=framebuffer,input,storage
+requires=amdroid1.2+
 entry=MAIN.FAS
-sha256=0bb7acb0e885a8ee2f49ebb32159a6a6f7c430c450d74b2216fb1ed8ec0a40b3
+sha256=5ee032c0067af1062a51b1a4d5bbfb0973d07db1ef43ca76677e0ebf31ea8fcd
 %%FILE ICON 108 ba2401d5304e3606afc195af6f88e47d5b193b294f3b0888fb9417b90ae0d4ca
 b 200 230 800 660 150
 t 330 640 470 640 300 820
@@ -16,7 +16,7 @@ d 350 445 45 6b7780
 d 500 445 45 6b7780
 d 650 445 45 6b7780
 
-%%FILE MAIN.FAS 54130 ea4a24d6526e7f45cdb91e5212cc84345fe55cc13c87777d2586832ec56d6aa3
+%%FILE MAIN.FAS 66544 86e1cfa0ed22c2e78e4b3e722fa4e402f32a65bfa239e6c7a0c24eb858be4838
 # Longshot - a 1v1 sniper duel in real 3D (the m3d subsystem), all in Fuss.
 #
 # First to 6 round wins against VIPER, the bot sniper. Bolt-action rifle
@@ -343,7 +343,7 @@ fn build_map(n) {
 P = [0, 0, 0, 0, 0, 0, 0, 0, 100, 1]
 # enemy extra: 10 alive, 11 walkphase, 12 aim_t, 13 death_t, 14 muzzle_t,
 #              15 wp index, 16 crouch, 17 think_t, 18 strafe, 19 flash
-E = [0, 0, 0, 0, 0, 0, 0, 0, 100, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0]
+E = [0, 0, 0, 0, 0, 0, 0, 0, 100, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]  # 20 stuck_t 21 lastx 22 lastz 23 crouch_amt
 
 fn extents(i, ex, ez) {
     # rotated AABB half extents of box i, returned as [ex, ez]
@@ -562,7 +562,7 @@ if sfx_ok == 1 {
     s_beep = snd_make(11)
 }
 fn sfx(id, vol, pan, rate) {
-    if sound_on == 1 { snd_play(id, clamp(vol, 0, 1), clamp(pan, 0 - 1, 1), rate) }
+    if sound_on == 1 { snd_play(id, clamp(vol * VOLT / 8, 0, 1), clamp(pan, 0 - 1, 1), rate) }
     ret 0
 }
 fn sfx_at(id, x, z, vol, rate) {
@@ -570,6 +570,42 @@ fn sfx_at(id, x, z, vol, rate) {
     dz = z - P[2]
     d = sqrt(dx * dx + dz * dz)
     sfx(id, vol / (1 + d * 0.22), sin(atan2(dz, dx) - P[6]), rate)
+    ret 0
+}
+
+# ---------- settings + shop data (persisted to LONGSHOT.CFG) ----------
+# CFG: 0 fps_idx (0=15,1=25,2=30,3=60)  1 res (0=320x180, 1=400x225)
+#      2 sensitivity %  3 volume 0..10  4 invert pitch  5 screen shake
+#      6 coins  7 owned bitmask  8 gun skin  9 knife skin
+CFG = [1, 0, 100, 8, 0, 1, 0, 1, 0, 0]
+FPSCAPS = [67, 40, 33, 17]
+FPSNAMES = ["15 FPS", "25 FPS", "30 FPS", "60 FPS"]
+GUNCOLS = [rgb(30, 110, 205), rgb(200, 40, 60), rgb(50, 150, 70), rgb(40, 40, 60), rgb(230, 180, 60), rgb(225, 230, 235)]
+GUNPRICE = [0, 400, 600, 800, 2000, 1200]
+GUNNAME = ["STANDARD BLUE", "CRIMSON", "JUNGLE", "MIDNIGHT", "GOLD", "ARCTIC"]
+KCOLS = [rgb(200, 208, 218), rgb(45, 48, 55), rgb(240, 190, 70)]
+KPRICE = [0, 350, 1800]
+KNAME = ["STEEL KNIFE", "CARBON KNIFE", "GOLD KNIFE"]
+VOLT = 8
+
+fn cfg_load() {
+    if file_exists("LONGSHOT.CFG") == false { ret 0 }
+    f = split(read_file("LONGSHOT.CFG"), " ")
+    i = 0
+    while i < len(f) and i < 10 {
+        CFG[i] = num(f[i])
+        i = i + 1
+    }
+    ret 0
+}
+fn cfg_save() {
+    out = []
+    i = 0
+    while i < len(CFG) {
+        push(out, str(floor(CFG[i])))
+        i = i + 1
+    }
+    write_file("LONGSHOT.CFG", join(out, " "))
     ret 0
 }
 
@@ -592,8 +628,7 @@ fn draw_person(x, y, z, yaw, walk, crouch, dead, aim, colshirt, colpants) {
     fz = 0 - cos(yaw)
     rx = cos(yaw)
     rz = sin(yaw)
-    drop = 0
-    if crouch == 1 { drop = 0.28 }
+    drop = crouch * 0.28  # crouch is now an amount 0..1 (smooth)
     if dead == 1 {
         # fallen: body parts laid low, sinking handled by caller via y
         m3d_box3(x, y + 0.16, z, 0.56, 0.3, 0.62, yaw, 0, colshirt, 0)
@@ -648,7 +683,7 @@ fn project(x, y, z, yaw, pitch, fov) {
 # ---------- game state ----------
 # W: 0 slot, 1 ammo, 2 reload_t, 3 bolt_t, 4 flash_t, 5 ads_amt, 6 scope_tog,
 #    7 knife_t, 8 kick, 9 reload_stage
-W = [1, 5, 0, 0, 0, 0, 0, 0, 0, 0]
+W = [1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0]  # 10 inspect_t
 state = 0              # 0 menu, 1 playing, 2 round end, 3 match end
 paused = 0
 pscore = 0
@@ -679,6 +714,26 @@ wps = [[0 - 13, 0 - 13], [13, 0 - 13], [13, 13], [0 - 13, 13], [0, 0 - 7], [0, 9
 # Sets up a round on map n: builds the world and resets both fighters.
 # Fuss functions cannot assign globals (that would be a local copy), so
 # this only mutates arrays and RETURNS the scalar settings for the caller.
+# Buy/equip shop item idx (0..5 guns, 6..8 knives). Mutates CFG only.
+# Returns 0 equipped, 1 bought+equipped, 2 not enough coins.
+fn shop_buy(idx) {
+    price = 0
+    bitv = pow(2, idx)
+    if idx < 6 { price = GUNPRICE[idx] } else { price = KPRICE[idx - 6] }
+    owned = floor(CFG[7] / bitv) % 2
+    if owned == 1 {
+        if idx < 6 { CFG[8] = idx } else { CFG[9] = idx - 6 }
+        cfg_save()
+        ret 0
+    }
+    if CFG[6] < price { ret 2 }
+    CFG[6] = CFG[6] - price
+    CFG[7] = CFG[7] + bitv
+    if idx < 6 { CFG[8] = idx } else { CFG[9] = idx - 6 }
+    cfg_save()
+    ret 1
+}
+
 fn setup_round(mapn) {
     bf = build_map(mapn)
     P[0] = SPAWN[0]
@@ -711,6 +766,10 @@ fn setup_round(mapn) {
     E[17] = 0
     E[18] = 1
     E[19] = 0
+    E[20] = 0
+    E[21] = E[0]
+    E[22] = E[2]
+    E[23] = 0
     W[0] = 1
     W[1] = 5
     W[2] = 0
@@ -721,6 +780,7 @@ fn setup_round(mapn) {
     W[7] = 0
     W[8] = 0
     W[9] = 0
+    W[10] = 0
     while len(TR) > 0 { pop(TR) }
     ret [120, 0.8, len(BX), len(GX), bf[0], bf[1]]
 }
@@ -739,7 +799,30 @@ downx = 0
 downy = 0
 dragged = 0
 fire_now = 0
-m3d_init(320, 180)
+hw = 0
+hs = 0
+ha = 0
+hd = 0
+hq = 0
+he = 0
+hup = 0
+hdn = 0
+hjp = 0
+hc = 0
+menu_page = 0
+set_sel = 0
+shop_sel = 0
+shop_msg = ""
+cfg_load()
+VOLT = CFG[3]
+resw = 320
+resh = 180
+if CFG[1] == 1 { resw = 400
+    resh = 225 }
+sensf = CFG[2] / 100
+pinv = 1
+if CFG[4] == 1 { pinv = 0 - 1 }
+m3d_init(resw, resh)
 
 # ---------- main loop ----------
 while running {
@@ -759,30 +842,79 @@ while running {
     k = poll_key()
     while k != neg1 {
         if state == 0 {
-            if k == 49 or k == 50 or k == 51 {
-                curmap = k - 48
-                rtmp = setup_round(curmap)
-                round_time = rtmp[0]
-                freeze_t = rtmp[1]
-                NB = rtmp[2]
-                NG = rtmp[3]
-                SKYCOL = rtmp[4]
-                FOGV = rtmp[5]
-                banner = MAPNAME[curmap - 1]
+            if menu_page == 1 {
+                # settings page
+                if k == 129 or k == 119 or k == 87 { set_sel = (set_sel + 6) % 7 }
+                if k == 130 or k == 115 or k == 83 { set_sel = (set_sel + 1) % 7 }
+                adj = 0
+                if k == 132 or k == 100 or k == 68 { adj = 1 }
+                if k == 131 or k == 97 or k == 65 { adj = 0 - 1 }
+                if k == 10 or k == 13 or k == 32 { adj = 1 }
+                if adj != 0 {
+                    if set_sel == 0 { CFG[0] = (CFG[0] + adj + 4) % 4 }
+                    if set_sel == 1 {
+                        CFG[1] = 1 - CFG[1]
+                        resw = 320
+                        resh = 180
+                        if CFG[1] == 1 { resw = 400
+                            resh = 225 }
+                        m3d_init(resw, resh)
+                    }
+                    if set_sel == 2 { CFG[2] = clamp(CFG[2] + adj * 10, 50, 200)
+                        sensf = CFG[2] / 100 }
+                    if set_sel == 3 { CFG[3] = clamp(CFG[3] + adj, 0, 10)
+                        VOLT = CFG[3] }
+                    if set_sel == 4 { CFG[4] = 1 - CFG[4]
+                        pinv = 1
+                        if CFG[4] == 1 { pinv = 0 - 1 } }
+                    if set_sel == 5 { CFG[5] = 1 - CFG[5] }
+                    if set_sel == 6 { menu_page = 0 }
+                    cfg_save()
+                }
+                if k == 27 { menu_page = 0 }
+            } else if menu_page == 2 {
+                # shop page
+                if k == 129 or k == 119 or k == 87 { shop_sel = (shop_sel + 8) % 9 }
+                if k == 130 or k == 115 or k == 83 { shop_sel = (shop_sel + 1) % 9 }
+                if k == 10 or k == 13 or k == 32 {
+                    r = shop_buy(shop_sel)
+                    if r == 0 { shop_msg = "EQUIPPED"
+                        sfx(s_tick, 0.8, 0, 1) }
+                    if r == 1 { shop_msg = "BOUGHT + EQUIPPED"
+                        sfx(s_tick, 0.8, 0, 1.4) }
+                    if r == 2 { shop_msg = "NOT ENOUGH COINS"
+                        sfx(s_beep, 0.8, 0, 1) }
+                }
+                if k == 27 or k == 98 or k == 66 { menu_page = 0 }
+            } else {
+                if k == 27 { running = false }
+                if k == 49 or k == 50 or k == 51 {
+                    curmap = k - 48
+                    rtmp = setup_round(curmap)
+                    round_time = rtmp[0]
+                    freeze_t = rtmp[1]
+                    NB = rtmp[2]
+                    NG = rtmp[3]
+                    SKYCOL = rtmp[4]
+                    FOGV = rtmp[5]
+                    banner = MAPNAME[curmap - 1]
+                }
+                if k == 98 or k == 66 { menu_page = 2 }
+                if k == 111 or k == 79 { menu_page = 1 }
+                if k == 10 or k == 13 or k == 32 { rtmp = setup_round(curmap)
+                    round_time = rtmp[0]
+                    freeze_t = rtmp[1]
+                    NB = rtmp[2]
+                    NG = rtmp[3]
+                    SKYCOL = rtmp[4]
+                    FOGV = rtmp[5]
+                    pscore = 0
+                    bscore = 0
+                    round_n = 1
+                    state = 1
+                    paused = 0
+                    banner = "ROUND 1 - " + MAPNAME[curmap - 1] }
             }
-            if k >= 0 and k != 49 and k != 50 and k != 51 { rtmp = setup_round(curmap)
-                round_time = rtmp[0]
-                freeze_t = rtmp[1]
-                NB = rtmp[2]
-                NG = rtmp[3]
-                SKYCOL = rtmp[4]
-                FOGV = rtmp[5]
-                pscore = 0
-                bscore = 0
-                round_n = 1
-                state = 1
-                paused = 0
-                banner = "ROUND 1 - " + MAPNAME[curmap - 1] }
         } else if state == 3 {
             if k == 10 or k == 13 or k == 32 { rtmp = setup_round(curmap)
                 round_time = rtmp[0]
@@ -797,7 +929,8 @@ while running {
                 state = 1
                 paused = 0
                 banner = "ROUND 1 - " + MAPNAME[curmap - 1] }
-            if k == 27 { state = 0 }
+            if k == 27 { state = 0
+                menu_page = 0 }
         } else if state == 1 {
             if k == 27 or k == 112 or k == 80 {
                 if paused == 0 { paused = 1 } else { state = 0 }
@@ -813,6 +946,20 @@ while running {
                 }
                 if k == 110 or k == 78 { sound_on = 1 - sound_on }
                 if k == 102 or k == 70 { fire_now = 1 }
+                # event-held movement: a press holds the key for 0.4 s (key repeat
+                # refreshes it). Windowed key_down() alone is unreliable - it drops
+                # 1.5 s after the last event when the keyboard sends no repeats.
+                if k == 119 or k == 87 { hw = ticks() + 40 }
+                if k == 115 or k == 83 { hs = ticks() + 40 }
+                if k == 97 or k == 65 { ha = ticks() + 40 }
+                if k == 100 or k == 68 { hd = ticks() + 40 }
+                if k == 113 or k == 81 { hq = ticks() + 40 }
+                if k == 101 or k == 69 { he = ticks() + 40 }
+                if k == 129 { hup = ticks() + 40 }
+                if k == 130 { hdn = ticks() + 40 }
+                if k == 32 { hjp = ticks() + 40 }
+                if k == 99 or k == 67 { hc = ticks() + 40 }
+                if k == 105 or k == 73 { if W[10] <= 0 { W[10] = 2.0 } }
                 # tap-stepping (a bare press steps, like Bunker): held keys
                 # are handled smoothly in the movement code below
                 if key_down(k) == 0 {
@@ -846,8 +993,8 @@ while running {
     if state == 1 and paused == 0 and freeze_t <= 0 {
         if mdown == 1 {
             if lmx >= 0 {
-                P[6] = P[6] + (mx - lmx) * 0.0042 * (1 - W[5] * 0.75)
-                P[7] = P[7] - (my - lmy) * 0.0042 * (1 - W[5] * 0.75)
+                P[6] = P[6] + (mx - lmx) * 0.0042 * sensf * (1 - W[5] * 0.75)
+                P[7] = P[7] - pinv * (my - lmy) * 0.0042 * sensf * (1 - W[5] * 0.75)
                 if P[7] > 1.3 { P[7] = 1.3 }
                 if P[7] < 0 - 1.3 { P[7] = 0 - 1.3 }
                 ddx = mx - downx
@@ -867,7 +1014,43 @@ while running {
         lmy = my
     } else {
         if poll_click() == 1 {
-            if state == 0 { rtmp = setup_round(curmap)
+            if state == 0 and menu_page == 1 {
+                ri = floor((num(env("CLICK_Y")) - (floor(h / 2) - 96)) / 26)
+                if ri >= 0 and ri < 7 {
+                    set_sel = ri
+                    if ri == 6 { menu_page = 0 }
+                    if ri == 0 { CFG[0] = (CFG[0] + 1) % 4 }
+                    if ri == 1 {
+                        CFG[1] = 1 - CFG[1]
+                        resw = 320
+                        resh = 180
+                        if CFG[1] == 1 { resw = 400
+                            resh = 225 }
+                        m3d_init(resw, resh)
+                    }
+                    if ri == 2 { CFG[2] = clamp(CFG[2] + 10, 50, 200)
+                        sensf = CFG[2] / 100 }
+                    if ri == 3 { CFG[3] = clamp(CFG[3] + 1, 0, 10)
+                        VOLT = CFG[3] }
+                    if ri == 4 { CFG[4] = 1 - CFG[4]
+                        pinv = 1
+                        if CFG[4] == 1 { pinv = 0 - 1 } }
+                    if ri == 5 { CFG[5] = 1 - CFG[5] }
+                    cfg_save()
+                }
+            } else if state == 0 and menu_page == 2 {
+                ri = floor((num(env("CLICK_Y")) - (floor(h / 2) - 96)) / 26)
+                if ri >= 0 and ri < 9 {
+                    shop_sel = ri
+                    r = shop_buy(ri)
+                    if r == 0 { shop_msg = "EQUIPPED"
+                        sfx(s_tick, 0.8, 0, 1) }
+                    if r == 1 { shop_msg = "BOUGHT + EQUIPPED"
+                        sfx(s_tick, 0.8, 0, 1.4) }
+                    if r == 2 { shop_msg = "NOT ENOUGH COINS"
+                        sfx(s_beep, 0.8, 0, 1) }
+                }
+            } else if state == 0 { rtmp = setup_round(curmap)
                 round_time = rtmp[0]
                 freeze_t = rtmp[1]
                 NB = rtmp[2]
@@ -910,15 +1093,15 @@ while running {
 
     # ----- player movement -----
     if live == 1 {
-        if key_down("q") == 1 or key_down(131) == 1 { P[6] = P[6] - 2.3 * dt * (1 - W[5] * 0.7) }
-        if key_down("e") == 1 or key_down(132) == 1 { P[6] = P[6] + 2.3 * dt * (1 - W[5] * 0.7) }
-        if key_down(129) == 1 { P[7] = P[7] + 1.7 * dt * (1 - W[5] * 0.7) }
-        if key_down(130) == 1 { P[7] = P[7] - 1.7 * dt * (1 - W[5] * 0.7) }
+        if key_down("q") == 1 or key_down(131) == 1 or ticks() < hq { P[6] = P[6] - 2.3 * dt * sensf * (1 - W[5] * 0.7) }
+        if key_down("e") == 1 or key_down(132) == 1 or ticks() < he { P[6] = P[6] + 2.3 * dt * sensf * (1 - W[5] * 0.7) }
+        if key_down(129) == 1 or ticks() < hup { P[7] = P[7] + pinv * 1.7 * dt * sensf * (1 - W[5] * 0.7) }
+        if key_down(130) == 1 or ticks() < hdn { P[7] = P[7] - pinv * 1.7 * dt * sensf * (1 - W[5] * 0.7) }
         if P[7] > 1.35 { P[7] = 1.35 }
         if P[7] < 0 - 1.35 { P[7] = 0 - 1.35 }
 
         crouch = 0
-        if key_down("c") == 1 { crouch = 1 }
+        if key_down("c") == 1 or ticks() < hc { crouch = 1 }
         sprint = 0
         if shift_down() == 1 and crouch == 0 { sprint = 1 }
         if scoped == 1 { sprint = 0 }
@@ -934,13 +1117,13 @@ while running {
         rtz2 = sin(P[6])
         wishx = 0
         wishz = 0
-        if key_down("w") == 1 or key_down(129) == 1 { wishx = wishx + fwx2
+        if key_down("w") == 1 or ticks() < hw { wishx = wishx + fwx2
             wishz = wishz + fwz2 }
-        if key_down("s") == 1 or key_down(130) == 1 { wishx = wishx - fwx2
+        if key_down("s") == 1 or ticks() < hs { wishx = wishx - fwx2
             wishz = wishz - fwz2 }
-        if key_down("d") == 1 { wishx = wishx + rtx2
+        if key_down("d") == 1 or ticks() < hd { wishx = wishx + rtx2
             wishz = wishz + rtz2 }
-        if key_down("a") == 1 { wishx = wishx - rtx2
+        if key_down("a") == 1 or ticks() < ha { wishx = wishx - rtx2
             wishz = wishz - rtz2 }
         wl = sqrt(wishx * wishx + wishz * wishz)
         if wl > 0.01 {
@@ -952,7 +1135,7 @@ while running {
         P[3] = P[3] + (wishx - P[3]) * kk
         P[4] = P[4] + (wishz - P[4]) * kk
 
-        if P[9] == 1 and key_down(32) == 1 {
+        if P[9] == 1 and (key_down(32) == 1 or ticks() < hjp) {
             P[5] = 6.4
             P[9] = 0
         }
@@ -960,7 +1143,7 @@ while running {
         fallv = P[5]
         move_actor(P, dt, 0.35, 1.8)
         if was_ground != 1 and P[9] == 1 {
-            land_dip = min(0.16, abs(fallv) * 0.014)
+            land_dip = min(0.16, abs(fallv) * 0.014) * CFG[5]
             sfx(s_fall, 0.6, 0, 1)
         }
         spd = sqrt(P[3] * P[3] + P[4] * P[4])
@@ -978,6 +1161,7 @@ while running {
 
     # ----- weapons -----
     W[8] = W[8] * pow(2.718281828, 0 - dt * 7)
+    if W[10] > 0 { W[10] = W[10] - dt }
     if W[4] > 0 { W[4] = W[4] - dt }
     if W[7] > 0 { W[7] = W[7] - dt }
     if W[3] > 0 {
@@ -996,6 +1180,7 @@ while running {
     }
     if live == 1 and fire_now == 1 {
         fire_now = 0
+        if W[10] > 0 { W[10] = 0 }
         if W[0] == 1 {
             if W[2] > 0 or W[3] > 0 {
                 # busy: bolt still cycling / reloading
@@ -1038,7 +1223,7 @@ while running {
                         py2 = oy + dy * proj
                         pz2 = P[2] + dz * proj
                         hh = 0.5
-                        if E[16] == 1 { hh = 0.38 }
+                        if E[23] > 0.5 { hh = 0.38 }
                         if abs(px2 - E[0]) < 0.42 and abs(pz2 - E[2]) < 0.42 and py2 > E[1] - 0.1 and py2 < E[1] + 1.75 * hh + 0.1 {
                             hitd = proj
                         }
@@ -1051,7 +1236,7 @@ while running {
                     dmg = 62
                     headshot = 0
                     topy = E[1] + 1.75
-                    if E[16] == 1 { topy = E[1] + 1.25 }
+                    if E[23] > 0.5 { topy = E[1] + 1.25 }
                     if hy > topy - 0.42 { dmg = 130
                         headshot = 1 }
                     E[8] = E[8] - dmg
@@ -1065,8 +1250,9 @@ while running {
                         E[10] = 0
                         E[13] = 0
                         pscore = pscore + 1
+                        CFG[6] = CFG[6] + 150
                         hitm_kill = 1
-                        feed = "KILLED VIPER  [+50 XP]"
+                        feed = "KILLED VIPER  [+150 COINS]"
                         feed_t = 3
                         sfx(s_fall, 0.8, 0, 0.8)
                         state = 2
@@ -1105,8 +1291,9 @@ while running {
                         E[10] = 0
                         E[13] = 0
                         pscore = pscore + 1
+                        CFG[6] = CFG[6] + 150
                         hitm_kill = 1
-                        feed = "KNIFED VIPER  [+50 XP]"
+                        feed = "KNIFED VIPER  [+150 COINS]"
                         feed_t = 3
                         state = 2
                         state_t = 2.6
@@ -1139,7 +1326,7 @@ while running {
                 if see == 1 {
                     E[6] = atan2(dxp, 0 - dzp)
                     if randbelow(100) < 22 { E[16] = 1 - E[16] }
-                    E[18] = 1 - E[18] * 2
+                    E[18] = 0 - E[18]  # flip strafe direction (+1 <-> -1)
                 }
             }
             if see == 1 and distp < 50 {
@@ -1228,6 +1415,23 @@ while running {
                 }
             }
             move_actor(E, dt, 0.35, 1.8)
+            # smooth crouch amount toward its target
+            E[23] = E[23] + clamp(E[16] - E[23], 0 - dt * 3, dt * 3)
+            # unstuck: wants to move but is not moving -> hop and pick a new line
+            wmv = sqrt(E[3] * E[3] + E[4] * E[4])
+            dxm = E[0] - E[21]
+            dzm = E[2] - E[22]
+            if wmv > 1.2 and sqrt(dxm * dxm + dzm * dzm) < dt * 0.6 and E[9] == 1 {
+                E[20] = E[20] + dt
+                if E[20] > 0.6 {
+                    E[20] = 0
+                    E[5] = 6.2
+                    E[18] = 0 - E[18]
+                    E[15] = (E[15] + 1) % len(WPX)
+                }
+            } else { E[20] = 0 }
+            E[21] = E[0]
+            E[22] = E[2]
         }
         if E[14] > 0 { E[14] = E[14] - dt }
     }
@@ -1251,9 +1455,14 @@ while running {
         state_t = state_t - dt
         if state_t <= 0 {
             if pscore >= 6 or bscore >= 6 {
+                if pscore >= 6 { CFG[6] = CFG[6] + 500 }
+                if banner == "WIN" { CFG[6] = CFG[6] + 200 }
+                cfg_save()
                 state = 3
                 banner = "MATCH"
             } else {
+                if banner == "WIN" { CFG[6] = CFG[6] + 200 }
+                cfg_save()
                 round_n = round_n + 1
                 curmap = (round_n - 1) % 3 + 1
                 rtmp = setup_round(curmap)
@@ -1302,6 +1511,7 @@ while running {
     kickpitch = W[8] * 0.05
     if scoped == 1 { kickpitch = W[8] * 0.02 }
     kickpitch = kickpitch + sin(sway_t * 1.6) * 0.0016 * W[5]
+    if CFG[5] == 0 { kickpitch = 0 }
     eye_y = P[1] + eye_h + sin(bob * 2) * 0.028 * min(1, pspd2 / 4) - land_dip
     if state == 0 {
         menu_t = menu_t + dt
@@ -1346,7 +1556,7 @@ while running {
         if E[10] == 0 { ey3 = E[1] - E[13] * 0.4 }
         edead = 0
         if E[10] == 0 { edead = 1 }
-        draw_person(E[0], ey3, E[2], E[6], E[11], E[16], edead, E[7], shirtc, pantsc)
+        draw_person(E[0], ey3, E[2], E[6], E[11], E[23], edead, E[7], shirtc, pantsc)
     }
     # particles and tracers
     i = 0
@@ -1377,12 +1587,25 @@ while running {
         if W[3] > 0.55 { gunpitch = 0.35 }
         if W[3] > 0 and W[3] <= 0.55 { gunpitch = 0.1 }
         if W[2] > 0 { gunpitch = 0.5 }
+        gunpitch = gunpitch + W[8] * 0.1
+        gyaw = 0
+        if pspd2 > 5.5 and P[9] == 1 { gyaw = 0.55
+            guny = guny - 0.04 }
+        if W[10] > 0 {
+            iprog = 1 - W[10] / 2
+            iang = sin(iprog * PI)
+            gyaw = gyaw + iang * 1.1
+            gunpitch = gunpitch - iang * 0.45
+            gunx = gunx + iang * 0.04
+        }
         if W[0] == 1 {
-            m3d_boxv(gunx, guny, gunz + 0.12, 0.09, 0.13, 0.55, 0, gunpitch, rgb(30, 110, 205), 3)
-            m3d_boxv(gunx, guny + 0.035, gunz + 0.58, 0.045, 0.05, 0.5, 0, gunpitch, rgb(22, 22, 26), 0)
-            m3d_boxv(gunx, guny + 0.12, gunz + 0.08, 0.06, 0.07, 0.3, 0, gunpitch, rgb(18, 18, 22), 0)
-            m3d_boxv(gunx, guny - 0.15, gunz + 0.14, 0.07, 0.17, 0.12, 0, gunpitch, rgb(24, 24, 28), 0)
-            m3d_boxv(gunx, guny - 0.03, gunz - 0.32, 0.08, 0.13, 0.32, 0, gunpitch, rgb(30, 110, 205), 3)
+            m3d_boxv(gunx, guny, gunz + 0.12, 0.09, 0.13, 0.55, gyaw, gunpitch, GUNCOLS[CFG[8]], 3)
+            m3d_boxv(gunx, guny + 0.035, gunz + 0.58, 0.045, 0.05, 0.5, gyaw, gunpitch, rgb(22, 22, 26), 0)
+            m3d_boxv(gunx, guny + 0.12, gunz + 0.08, 0.06, 0.07, 0.3, gyaw, gunpitch, rgb(18, 18, 22), 0)
+            magy = guny - 0.15
+            if W[2] > 0 { magy = magy - sin((1 - W[2] / 2) * PI) * 0.16 }
+            m3d_boxv(gunx, magy, gunz + 0.14, 0.07, 0.17, 0.12, gyaw, gunpitch, rgb(24, 24, 28), 0)
+            m3d_boxv(gunx, guny - 0.03, gunz - 0.32, 0.08, 0.13, 0.32, gyaw, gunpitch, GUNCOLS[CFG[8]], 3)
             bm = 0
             if W[3] > 0.55 { bm = 0.13 }
             if W[3] > 0 and W[3] <= 0.55 { bm = 0.04 }
@@ -1399,26 +1622,29 @@ while running {
             }
         } else {
             kpitch = gunpitch
-            if W[7] > 0 { kpitch = 0.5 - W[7] * 2.2 }
-            m3d_boxv(gunx + 0.05, guny + 0.02, gunz + 0.25, 0.035, 0.1, 0.48, 0, kpitch, rgb(200, 208, 218), 3)
-            m3d_boxv(gunx + 0.05, guny - 0.09, gunz + 0.02, 0.05, 0.14, 0.14, 0, kpitch, rgb(30, 30, 34), 0)
+            kx = gunx + 0.05
+            if W[7] > 0 { kpitch = 0.5 - W[7] * 2.2
+                kx = kx + sin((0.42 - W[7]) / 0.42 * PI) * 0.18 }
+            m3d_boxv(kx, guny + 0.02, gunz + 0.25, 0.035, 0.1, 0.48, 0, kpitch, KCOLS[CFG[9]], 3)
+            m3d_boxv(kx, guny - 0.09, gunz + 0.02, 0.05, 0.14, 0.14, 0, kpitch, rgb(30, 30, 34), 0)
             m3d_boxv(gunx + 0.03, guny - 0.16, gunz - 0.04, 0.09, 0.09, 0.18, 0, kpitch, skin, 0)
         }
     }
     # scope mask + damage wash (all inside the view picture)
     if state != 0 and W[5] > 0.55 {
-        cxv = 160
-        cyv = 90
-        radv = 78
+        cxv = resw / 2
+        cyv = resh / 2
+        radv = resw / 2 - 4
+        if resh / 2 - 4 < radv { radv = resh / 2 - 4 }
         yy = 0
-        while yy < 180 {
+        while yy < resh {
             dyy = yy + 5 - cyv
             if abs(dyy) >= radv {
-                m3d_rect(0, yy, 320, 9, black, 255)
+                m3d_rect(0, yy, resw, 9, black, 255)
             } else {
                 half = sqrt(radv * radv - dyy * dyy)
                 if cxv - half > 0 { m3d_rect(0, yy, floor(cxv - half), 10, black, 255) }
-                if cxv + half < 320 { m3d_rect(floor(cxv + half), yy, 320 - floor(cxv + half), 9, black, 255) }
+                if cxv + half < resw { m3d_rect(floor(cxv + half), yy, resw - floor(cxv + half), 9, black, 255) }
             }
             yy = yy + 9
         }
@@ -1426,21 +1652,77 @@ while running {
         m3d_rect(cxv - radv, cyv - 1, radv * 2, 2, black, 255)
     }
     if hurt_t > 0 {
-        m3d_rect(0, 0, 320, 180, rgb(200, 30, 40), floor(hurt_t * 90))
+        m3d_rect(0, 0, resw, resh, rgb(200, 30, 40), floor(hurt_t * 90))
     }
     m3d_present(0, 0, w, h)
 
     # ================= HUD (drawn over the 3D view) =================
     if state == 0 {
-        fb_rect(floor(w / 2) - 320, floor(h / 2) - 150, 640, 260, rgb(10, 14, 20))
-        fb_rect(floor(w / 2) - 320, floor(h / 2) - 150, 640, 4, rgb(58, 107, 216))
-        yfount_bold(floor(w / 2) - 150, floor(h / 2) - 132, "LONGSHOT", white, 4)
-        yfount(floor(w / 2) - 158, floor(h / 2) - 82, "1v1 SNIPER DUELS - FIRST TO 6", amber, 1)
-        yfount(floor(w / 2) - 250, floor(h / 2) - 38, "WASD move    mouse drag look    tap / F fire", muted, 1)
-        yfount(floor(w / 2) - 250, floor(h / 2) - 14, "right mouse scope    R reload    1 rifle  2 knife", muted, 1)
-        yfount(floor(w / 2) - 250, floor(h / 2) + 10, "Shift sprint   Space jump   C crouch   P pause", muted, 1)
-        yfount(floor(w / 2) - 190, floor(h / 2) + 34, MAPNAME[curmap - 1] + "  (keys 1 2 3 - map)", amber, 1)
-        yfount_bold(floor(w / 2) - 120, floor(h / 2) + 52, "ENTER or CLICK - START DUEL", green, 2)
+        fb_rect(floor(w / 2) - 320, floor(h / 2) - 170, 640, 320, rgb(10, 14, 20))
+        fb_rect(floor(w / 2) - 320, floor(h / 2) - 170, 640, 4, rgb(58, 107, 216))
+        if menu_page == 1 {
+            yfount_bold(floor(w / 2) - 110, floor(h / 2) - 150, "SETTINGS", white, 3)
+            setnames = ["FPS LIMIT", "RESOLUTION", "SENSITIVITY", "VOLUME", "INVERT PITCH", "SCREEN SHAKE", "BACK"]
+            ri = 0
+            while ri < 7 {
+                ry = floor(h / 2) - 96 + ri * 26
+                if ri == set_sel { fb_rect(floor(w / 2) - 280, ry - 3, 560, 22, rgb(30, 44, 66)) }
+                val = ""
+                if ri == 0 { val = FPSNAMES[CFG[0]] }
+                if ri == 1 { val = "400x225" }
+                if ri == 1 and CFG[1] == 0 { val = "320x180" }
+                if ri == 2 { val = str(floor(CFG[2])) + "%" }
+                if ri == 3 { val = str(floor(CFG[3])) + " / 10" }
+                if ri == 4 { val = "OFF" }
+                if ri == 4 and CFG[4] == 1 { val = "ON" }
+                if ri == 5 { val = "ON" }
+                if ri == 5 and CFG[5] == 0 { val = "OFF" }
+                yfount(floor(w / 2) - 270, ry, setnames[ri], white, 1)
+                yfount(floor(w / 2) + 150, ry, val, amber, 1)
+                ri = ri + 1
+            }
+            yfount(floor(w / 2) - 190, floor(h / 2) + 100, "arrows + Enter adjust - Esc back", muted, 1)
+        } else if menu_page == 2 {
+            yfount_bold(floor(w / 2) - 80, floor(h / 2) - 150, "SHOP", white, 3)
+            yfount(floor(w / 2) - 270, floor(h / 2) - 112, "COINS: " + str(floor(CFG[6])) + "   (kills +150, round win +200, match +500)", amber, 1)
+            ri = 0
+            while ri < 9 {
+                ry = floor(h / 2) - 96 + ri * 26
+                if ri == shop_sel { fb_rect(floor(w / 2) - 280, ry - 3, 560, 22, rgb(30, 44, 66)) }
+                nm = ""
+                pr = 0
+                bitv = pow(2, ri)
+                owned = floor(CFG[7] / bitv) % 2
+                eq = 0
+                if ri < 6 { nm = GUNNAME[ri]
+                    pr = GUNPRICE[ri]
+                    if CFG[8] == ri { eq = 1 } }
+                else { nm = KNAME[ri - 6]
+                    pr = KPRICE[ri - 6]
+                    if CFG[9] == ri - 6 { eq = 1 } }
+                st = str(floor(pr)) + " COINS"
+                if owned == 1 { st = "OWNED" }
+                if eq == 1 { st = "EQUIPPED" }
+                cc2 = white
+                if ri < 6 { cc2 = GUNCOLS[ri] }
+                else { cc2 = KCOLS[ri - 6] }
+                fb_rect(floor(w / 2) - 270, ry + 2, 18, 12, cc2)
+                yfount(floor(w / 2) - 240, ry, nm, white, 1)
+                yfount(floor(w / 2) + 150, ry, st, amber, 1)
+                ri = ri + 1
+            }
+            yfount(floor(w / 2) - 120, floor(h / 2) + 150, shop_msg, green, 1)
+        } else {
+            yfount_bold(floor(w / 2) - 150, floor(h / 2) - 152, "LONGSHOT", white, 4)
+            yfount(floor(w / 2) - 158, floor(h / 2) - 102, "1v1 SNIPER DUELS - FIRST TO 6", amber, 1)
+            yfount(floor(w / 2) - 270, floor(h / 2) - 58, "WASD move    mouse drag look    tap / F fire", muted, 1)
+            yfount(floor(w / 2) - 270, floor(h / 2) - 34, "right mouse scope    R reload    1 rifle  2 knife", muted, 1)
+            yfount(floor(w / 2) - 270, floor(h / 2) - 10, "Shift sprint   Space jump   C crouch   G inspect", muted, 1)
+            yfount(floor(w / 2) - 270, floor(h / 2) + 14, "P pause    B shop    O settings    1 2 3 map", muted, 1)
+            yfount(floor(w / 2) - 190, floor(h / 2) + 44, MAPNAME[curmap - 1] + "  (keys 1 2 3 - map)", amber, 1)
+            yfount(floor(w / 2) - 90, floor(h / 2) + 86, "COINS " + str(floor(CFG[6])), amber, 1)
+            yfount_bold(floor(w / 2) - 120, floor(h / 2) + 112, "ENTER or CLICK - START DUEL", green, 2)
+        }
     } else {
         # scoreboard, video style
         sw2 = 430
@@ -1533,11 +1815,14 @@ while running {
         }
     }
 
+    chide = 0
+    if state == 1 and paused == 0 { chide = 1 }
+    cursor_hide(chide)
     fb_present()
     # frame pacing: cap at ~25 fps so the game never starves the GUI
     felapsed = (ticks() - fstart) * 10
-    capms = 40
-    if state == 0 { capms = 50 }
+    capms = FPSCAPS[CFG[0]]
+    if state == 0 { capms = capms + 17 }
     if felapsed < capms { sleep_ms(capms - felapsed) }
 }
 
