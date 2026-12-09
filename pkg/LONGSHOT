@@ -4,9 +4,9 @@ name=Longshot
 version=1.2.0
 author=Am-Droid
 icon=10
-desc=1v1 bolt-action sniper duels in real 3D. Needs Am-Droid 1.1+ (OS 0.1.4, build 258c713a)
+desc=1v1 bolt-action sniper duels in real 3D. Needs Am-Droid 1.1+ (OS 0.1.4, build 71b54695)
 perms=framebuffer,input,storage
-requires=amdroid1.2+
+requires=amdroid1.5+
 entry=MAIN.FAS
 sha256=5ee032c0067af1062a51b1a4d5bbfb0973d07db1ef43ca76677e0ebf31ea8fcd
 %%FILE ICON 108 ba2401d5304e3606afc195af6f88e47d5b193b294f3b0888fb9417b90ae0d4ca
