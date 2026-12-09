@@ -1,14 +1,14 @@
 ADP1
 id=LONGSHOT
 name=Longshot
-version=1.1.0
+version=1.1.1
 author=Am-Droid
 icon=10
 desc=1v1 bolt-action sniper duels in real 3D, built in Fuss on the m3d subsystem: scope, sprint, jump and crouch your way to six round wins
 perms=framebuffer,input
 requires=amdroid1+
 entry=MAIN.FAS
-sha256=fab4cdc9d91c724d9cf61a55768847ab453e09a9bb703d1bfe9aa62531eb8722
+sha256=455fef1d56dd4d9ea4cf85d556e48a915ae29e4698226547731107dac99187f6
 %%FILE ICON 108 ba2401d5304e3606afc195af6f88e47d5b193b294f3b0888fb9417b90ae0d4ca
 b 200 230 800 660 150
 t 330 640 470 640 300 820
@@ -16,7 +16,7 @@ d 350 445 45 6b7780
 d 500 445 45 6b7780
 d 650 445 45 6b7780
 
-%%FILE MAIN.FAS 53952 9b8aaa177454e9030edd59e9207c64c8f3f60c0e22ac5cf4b88060d319700260
+%%FILE MAIN.FAS 53950 5e98cd37027732d10f43b6336d5d0bd393581cee2a291a72eed429c38bb728a4
 # Longshot - a 1v1 sniper duel in real 3D (the m3d subsystem), all in Fuss.
 #
 # First to 6 round wins against VIPER, the bot sniper. Bolt-action rifle
@@ -677,7 +677,7 @@ bspawn = [18, 0, 0 - 12]
 wps = [[0 - 13, 0 - 13], [13, 0 - 13], [13, 13], [0 - 13, 13], [0, 0 - 7], [0, 9]]
 
 # Sets up a round on map n: builds the world and resets both fighters.
-# Fuss functions cannot assign globals (that would be a local shadow), so
+# Fuss functions cannot assign globals (that would be a local copy), so
 # this only mutates arrays and RETURNS the scalar settings for the caller.
 fn setup_round(mapn) {
     bf = build_map(mapn)
