@@ -1,14 +1,14 @@
 ADP1
 id=LONGSHOT
 name=Longshot
-version=1.0.0
+version=1.1.0
 author=Am-Droid
 icon=10
 desc=1v1 bolt-action sniper duels in real 3D, built in Fuss on the m3d subsystem: scope, sprint, jump and crouch your way to six round wins
 perms=framebuffer,input
 requires=amdroid1+
 entry=MAIN.FAS
-sha256=92e675241249e59b239e3d1e7955e1b0addf8e6d4c24131304220823ab23cc1b
+sha256=fab4cdc9d91c724d9cf61a55768847ab453e09a9bb703d1bfe9aa62531eb8722
 %%FILE ICON 108 ba2401d5304e3606afc195af6f88e47d5b193b294f3b0888fb9417b90ae0d4ca
 b 200 230 800 660 150
 t 330 640 470 640 300 820
@@ -16,7 +16,7 @@ d 350 445 45 6b7780
 d 500 445 45 6b7780
 d 650 445 45 6b7780
 
-%%FILE MAIN.FAS 52764 5cec7525329064797b8cf35565c6b61826d65f9914113c6f0ab433320df0fda0
+%%FILE MAIN.FAS 53952 9b8aaa177454e9030edd59e9207c64c8f3f60c0e22ac5cf4b88060d319700260
 # Longshot - a 1v1 sniper duel in real 3D (the m3d subsystem), all in Fuss.
 #
 # First to 6 round wins against VIPER, the bot sniper. Bolt-action rifle
@@ -1007,6 +1007,13 @@ while running {
                 W[3] = 1.05
                 W[4] = 0.05
                 sfx(s_shot, 0.95, 0, 1)
+                # spent casing pops out to the right; a breath of smoke at the muzzle
+                cwx = P[0] + sin(P[6]) * 0.9 + cos(P[6]) * 0.3
+                cwz = P[2] - cos(P[6]) * 0.9 + sin(P[6]) * 0.3
+                pnext = burst(cwx, P[1] + eye_h - 0.15, cwz, rgb(230, 180, 70), 1, 0.8, pnext)
+                mzx = P[0] + sin(P[6]) * 1.7
+                mzz = P[2] - cos(P[6]) * 1.7
+                pnext = burst(mzx, P[1] + eye_h - 0.05, mzz, rgb(185, 185, 190), 3, 0.45, pnext)
                 spread = 0.018
                 if scoped == 1 { spread = 0.0009 }
                 if P[9] != 1 { spread = spread + 0.012 }
@@ -1375,6 +1382,14 @@ while running {
             m3d_boxv(gunx, guny + 0.12, gunz + 0.08, 0.06, 0.07, 0.3, 0, gunpitch, rgb(18, 18, 22), 0)
             m3d_boxv(gunx, guny - 0.15, gunz + 0.14, 0.07, 0.17, 0.12, 0, gunpitch, rgb(24, 24, 28), 0)
             m3d_boxv(gunx, guny - 0.03, gunz - 0.32, 0.08, 0.13, 0.32, 0, gunpitch, rgb(30, 110, 205), 3)
+            bm = 0
+            if W[3] > 0.55 { bm = 0.13 }
+            if W[3] > 0 and W[3] <= 0.55 { bm = 0.04 }
+            m3d_boxv(gunx + 0.075, guny + 0.05, gunz - 0.02 + bm, 0.035, 0.035, 0.09, 0, gunpitch, rgb(22, 22, 26), 0)
+            m3d_boxv(gunx + 0.1, guny + 0.05, gunz + 0.04 + bm, 0.05, 0.05, 0.05, 0, gunpitch, rgb(22, 22, 26), 0)
+            m3d_boxv(gunx, guny + 0.12, gunz + 0.24, 0.045, 0.055, 0.02, 0, gunpitch, rgb(120, 200, 255), 0)
+            m3d_boxv(gunx - 0.16, guny - 0.3, gunz - 0.05, 0.11, 0.11, 0.42, 0, 0.45 + gunpitch, rgb(35, 60, 120), 0)
+            m3d_boxv(gunx + 0.17, guny - 0.32, gunz - 0.12, 0.11, 0.11, 0.45, 0, 0.5 + gunpitch, rgb(35, 60, 120), 0)
             m3d_boxv(gunx - 0.07, guny - 0.13, gunz + 0.05, 0.09, 0.09, 0.18, 0, gunpitch, skin, 0)
             m3d_boxv(gunx + 0.06, guny - 0.1, gunz + 0.32, 0.09, 0.09, 0.16, 0, gunpitch, skin, 0)
             if W[4] > 0 {
