@@ -1,14 +1,14 @@
 ADP1
 id=LONGSHOT
 name=Longshot
-version=1.1.1
+version=1.1.3
 author=Am-Droid
 icon=10
-desc=1v1 bolt-action sniper duels in real 3D, built in Fuss on the m3d subsystem: scope, sprint, jump and crouch your way to six round wins
+desc=1v1 bolt-action sniper duels in real 3D. Needs Am-Droid 1.1+ (OS 0.1.4, build fcecc370)
 perms=framebuffer,input
-requires=amdroid1+
+requires=amdroid1.1+
 entry=MAIN.FAS
-sha256=455fef1d56dd4d9ea4cf85d556e48a915ae29e4698226547731107dac99187f6
+sha256=0bb7acb0e885a8ee2f49ebb32159a6a6f7c430c450d74b2216fb1ed8ec0a40b3
 %%FILE ICON 108 ba2401d5304e3606afc195af6f88e47d5b193b294f3b0888fb9417b90ae0d4ca
 b 200 230 800 660 150
 t 330 640 470 640 300 820
@@ -16,7 +16,7 @@ d 350 445 45 6b7780
 d 500 445 45 6b7780
 d 650 445 45 6b7780
 
-%%FILE MAIN.FAS 53950 5e98cd37027732d10f43b6336d5d0bd393581cee2a291a72eed429c38bb728a4
+%%FILE MAIN.FAS 54130 ea4a24d6526e7f45cdb91e5212cc84345fe55cc13c87777d2586832ec56d6aa3
 # Longshot - a 1v1 sniper duel in real 3D (the m3d subsystem), all in Fuss.
 #
 # First to 6 round wins against VIPER, the bot sniper. Bolt-action rifle
@@ -739,10 +739,11 @@ downx = 0
 downy = 0
 dragged = 0
 fire_now = 0
-m3d_init(480, 270)
+m3d_init(320, 180)
 
 # ---------- main loop ----------
 while running {
+    fstart = ticks()
     now = ticks()
     dt = (now - last) / 100
     last = now
@@ -1406,26 +1407,26 @@ while running {
     }
     # scope mask + damage wash (all inside the view picture)
     if state != 0 and W[5] > 0.55 {
-        cxv = 240
-        cyv = 135
-        radv = 118
+        cxv = 160
+        cyv = 90
+        radv = 78
         yy = 0
-        while yy < 270 {
+        while yy < 180 {
             dyy = yy + 5 - cyv
             if abs(dyy) >= radv {
-                m3d_rect(0, yy, 480, 10, black, 255)
+                m3d_rect(0, yy, 320, 9, black, 255)
             } else {
                 half = sqrt(radv * radv - dyy * dyy)
                 if cxv - half > 0 { m3d_rect(0, yy, floor(cxv - half), 10, black, 255) }
-                if cxv + half < 480 { m3d_rect(floor(cxv + half), yy, 480 - floor(cxv + half), 10, black, 255) }
+                if cxv + half < 320 { m3d_rect(floor(cxv + half), yy, 320 - floor(cxv + half), 9, black, 255) }
             }
-            yy = yy + 10
+            yy = yy + 9
         }
         m3d_rect(cxv - 1, cyv - radv, 2, radv * 2, black, 255)
         m3d_rect(cxv - radv, cyv - 1, radv * 2, 2, black, 255)
     }
     if hurt_t > 0 {
-        m3d_rect(0, 0, 480, 270, rgb(200, 30, 40), floor(hurt_t * 90))
+        m3d_rect(0, 0, 320, 180, rgb(200, 30, 40), floor(hurt_t * 90))
     }
     m3d_present(0, 0, w, h)
 
@@ -1533,9 +1534,11 @@ while running {
     }
 
     fb_present()
-    if state == 0 {
-        sleep_ms(16)
-    }
+    # frame pacing: cap at ~25 fps so the game never starves the GUI
+    felapsed = (ticks() - fstart) * 10
+    capms = 40
+    if state == 0 { capms = 50 }
+    if felapsed < capms { sleep_ms(capms - felapsed) }
 }
 
 %%END
