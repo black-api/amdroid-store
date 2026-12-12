@@ -1,14 +1,14 @@
 ADP1
 id=AMREMOTE
 name=Remote Access
-version=1.0.0
+version=1.1.0
 author=Am-Droid
 icon=9
-desc=Run shell commands on the host PC over UDP (needs tools/remote-server.py)
-perms=framebuffer,input,network
+desc=Remote access over UDP: run commands on the host PC, or listen here for another machine
+perms=framebuffer,input,network,storage
 requires=amdroid1+
 entry=MAIN.FAS
-sha256=ce3252931dbc113db50ca76ed9b408907bbd3d503767190740ee1ef8a860cf64
+sha256=fbc369d10174e58145c72c5e7204a97eed7aeca5056e1730def295236db38437
 %%FILE ICON 138 1e5537b171cf4c41e10b342e39d825d4cb7bf3d9ef6f0014b320b6d18e2abfff
 b 180 250 820 720 90
 b 235 305 765 665 55 1b2836
@@ -18,7 +18,7 @@ l 430 580 590 580 34
 d 660 580 34
 d 760 580 34
 
-%%FILE MAIN.FAS 4477 2fce836eefa50ccf71ca43ad9f3ad00fe0f2a1ac9091c576f233febfa6391529
+%%FILE MAIN.FAS 8189 a9e89dcbad15e3235ccc610d0f21fed3725fba7b4bdf9e3a44eeaf95ea6a1d4a
 # AmRemote - remote access for Am-Droid, written in Fuss.
 # Connects over UDP to the AmRemote server on another machine
 # (tools/remote-server.py) and runs shell commands there, showing the output.
@@ -67,6 +67,7 @@ last_sent = ""
 status = "Not connected"
 connected = 0
 bound = 0
+listening = 0
 sel = 0
 loglines = ["AmRemote ready.", "On the host PC run:  python3 tools/remote-server.py"]
 none = 0 - 1
@@ -76,10 +77,64 @@ while running {
     ui_begin()
     if ui_appbar("Remote Access") == 1 { running = false }
 
-    # anything the server sends lands in the log
+    # anything that arrives lands in the log; in listen mode it is a command from the PC
     m = net_recv()
     while m != "" {
-        if net_from_ip() == hostip {
+        fromip = net_from_ip()
+        fromport = net_from_port()
+        if listening {
+            loglines = addlog(loglines, "< " + m)
+            if has_prefix(m, "HELLO") {
+                me2 = net_myip()
+                net_send(fromip, fromport, "WELCOME AmRemote listening on " + me2)
+            } else if m == "INFO" {
+                me2 = net_myip()
+                net_send(fromip, fromport, "L this Am-Droid: " + me2)
+                net_send(fromip, fromport, "L root files: " + str(len(files())) + " (FILES / READ name / WRITE name text / DELETE name)")
+                net_send(fromip, fromport, "END 0")
+            } else if m == "FILES" {
+                for f in files() { net_send(fromip, fromport, "L " + f) }
+                net_send(fromip, fromport, "END 0")
+            } else if has_prefix(m, "READ ") {
+                fname = substr(m, 5, len(m) - 5)
+                if not file_exists(fname) {
+                    net_send(fromip, fromport, "L (no such file: " + fname + ")")
+                } else {
+                    data = read_file(fname)
+                    ln_start = 0
+                    i = 0
+                    while i <= len(data) {
+                        if i == len(data) or char_code_at(data, i) == 10 {
+                            line = substr(data, ln_start, i - ln_start)
+                            if len(line) > 900 { line = substr(line, 0, 900) }
+                            net_send(fromip, fromport, "L " + line)
+                            ln_start = i + 1
+                        }
+                        i = i + 1
+                    }
+                }
+                net_send(fromip, fromport, "END 0")
+            } else if has_prefix(m, "WRITE ") {
+                rest = substr(m, 6, len(m) - 6)
+                sp = 0
+                while sp < len(rest) and char_code_at(rest, sp) != 32 { sp = sp + 1 }
+                wname = substr(rest, 0, sp)
+                wtext = ""
+                if sp < len(rest) { wtext = substr(rest, sp + 1, len(rest) - sp - 1) }
+                write_file(wname, wtext)
+                net_send(fromip, fromport, "END 0")
+            } else if has_prefix(m, "DELETE ") {
+                dname = substr(m, 7, len(m) - 7)
+                ok = delete_file(dname)
+                net_send(fromip, fromport, "L deleted " + dname + ": " + str(ok))
+                net_send(fromip, fromport, "END 0")
+            } else if m == "BYE" {
+                net_send(fromip, fromport, "BYE")
+            } else {
+                net_send(fromip, fromport, "L unknown command (try INFO, FILES, READ name, WRITE name text, DELETE name)")
+                net_send(fromip, fromport, "END 0")
+            }
+        } else if fromip == hostip {
             if has_prefix(m, "WELCOME") {
                 connected = 1
                 status = "Connected to " + hostip
@@ -110,6 +165,7 @@ while running {
             status = "No network - check the cable or Wi-Fi"
         } else {
             bound = 1
+            listening = 0
             connected = 0
             status = "Contacting " + hostip + ":" + porttxt + "..."
             hello = "HELLO"
@@ -125,12 +181,42 @@ while running {
         if bound { net_send(hostip, port_of(porttxt), "BYE") }
         net_close()
         bound = 0
+        listening = 0
         connected = 0
         status = "Not connected"
         loglines = addlog(loglines, "> disconnected")
     }
     ui_end()
     ui_label(status)
+
+    ui_section("Listen on this device")
+    ui_label("Other machines can reach this Am-Droid (files/info). Stop when done.")
+    ui_row()
+    if ui_button("Start listening") {
+        p = port_of(porttxt)
+        if p < 1 or p > 65535 {
+            status = "Not a valid port"
+        } else if net_open(p) == 0 {
+            status = "No network - check the cable or Wi-Fi"
+        } else {
+            bound = 1
+            listening = 1
+            connected = 0
+            me2 = net_myip()
+            status = "Listening on " + me2 + ":" + porttxt
+            loglines = addlog(loglines, "> listening on " + me2 + ":" + porttxt)
+        }
+    }
+    if ui_button("Stop listening", 1) {
+        if listening {
+            listening = 0
+            net_close()
+            bound = 0
+            status = "Not listening"
+            loglines = addlog(loglines, "> stopped listening")
+        }
+    }
+    ui_end()
 
     ui_section("Command")
     cmd = ui_textfield("cmd", cmd)

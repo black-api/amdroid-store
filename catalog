@@ -135,16 +135,16 @@ about=qBittorrent 5.3.1-1, recreated from qbittorrent_5.3.1-1_amd64.deb by la-co
 size=81908091
 @AMREMOTE
 name=Remote Access
-version=1.0.0
+version=1.1.0
 author=Am-Droid
 icon=9
-desc=Run shell commands on the host PC over UDP (needs tools/remote-server.py)
-perms=framebuffer,input,network
+desc=Remote access over UDP: run commands on the host PC, or listen here for another machine
+perms=framebuffer,input,network,storage
 requires=amdroid1+
 category=Utilities
 color=3E9BDC
 tagline=Run commands on the host PC
 about=AmRemote connects over UDP to the AmRemote server (tools/remote-server.py) running on the host computer and runs shell commands there, showing the output. Set the host address and access code, press Connect, type a command and Run it. On a home network, use a code - whoever can reach the server port and knows the code can run commands on that machine.
-size=5080
+size=8814
 art=b 180 250 820 720 90;b 235 305 765 665 55 1b2836;l 255 455 350 545 38;l 350 545 255 635 38;l 430 580 590 580 34;d 660 580 34;d 760 580 34
 @END
